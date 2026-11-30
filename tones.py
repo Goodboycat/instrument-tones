@@ -13,10 +13,39 @@ named pitch), length, bytes. The cents check cannot see an octave error. If `low
 note, the source names notes an octave low: run again with --octave 1 (VCSL does this for the upright,
 harpsichord and mallets). A weak fundamental (bass piano, bells) also gives 2 or more: look at the whole column.
 Drums and other unpitched hits: --kind oneshot, and the regex has a group named `hit` instead of `note`
-(snare-v5, crash-ff); every matched file is kept as <id>/<hit>.ogg, `midi` is its order, no pitch check."""
+(snare-v5, crash-ff); every matched file is kept as <id>/<hit>.ogg, `midi` is its order, no pitch check.
+
+Loop points for sustained tones:  python3 tools/lib/tones.py --loop <out dir> <id,id,...>
+Per tone at least 3 s long: tries 8 starts between 1.0 and 2.0 s, for each the end 0.8 to 1.6 s later whose next
+1024 samples match the start's best; keeps the best pair. Writes `loop: [start, end]` (samples at 44.1 kHz) and
+`seam` (difference of the two windows over their level; under 0.15 is clean, over 0.3 is heard) in index.json."""
 import sys, re, json, os, subprocess, hashlib, urllib.request, urllib.parse, tempfile
 import numpy as np, soundfile as sf
 from scipy.signal import resample_poly
+
+def find_loop(x, rate, w=1024):
+    best = None
+    for s in np.linspace(1.0, 2.0, 8):
+        s = int(s * rate); a = x[s:s + w]
+        lo, hi = s + int(0.8 * rate), min(s + int(1.6 * rate), len(x) - int(0.3 * rate) - w)
+        if hi - lo < rate * 0.2: continue
+        seg = x[lo:hi + w]; c = np.cumsum(np.r_[0, seg ** 2])
+        err = (c[w:] - c[:-w]) - 2 * np.correlate(seg, a, 'valid') + (a ** 2).sum()
+        k = int(err.argmin()); seam = float(np.sqrt(max(err[k], 0) / max((a ** 2).sum(), 1e-12)))
+        if best is None or seam < best[2]: best = (s, lo + k, seam)
+    return best
+
+if '--loop' in sys.argv:
+    out, ids = sys.argv[2], sys.argv[3].split(',')
+    rows = json.load(open(f'{out}/index.json'))
+    for r in rows:
+        if r['inst'] not in ids or r['sec'] < 3: continue
+        x, rate = sf.read(f"{out}/{r['file']}"); b = find_loop(x, rate)
+        if not b: continue
+        r['loop'], r['seam'] = [b[0], b[1]], round(b[2], 3)
+        print(f"{r['id']:24} loop {b[0]/rate:.3f}-{b[1]/rate:.3f} s  seam {b[2]:.3f}")
+    open(f'{out}/index.json', 'w').write('[\n' + ',\n'.join(json.dumps(r) for r in rows) + '\n]\n')
+    sys.exit()
 
 args = [a for a in sys.argv[1:] if not a.startswith('--')]
 opt = lambda k, d: (sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d)

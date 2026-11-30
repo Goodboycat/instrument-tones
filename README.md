@@ -53,6 +53,8 @@ Code: MIT (`LICENSE`). Samples: CC0-1.0, as released by their makers; each line 
 | `violin-section` | 10 | G3 to D6 | 483 | violin section, sustained vibrato |
 | `xylophone` | 8 | G4 to C8 | 90 | xylophone, medium mallets |
 
-Keys, mallets, harp and kalimba are from the Versilian Community Sample Library (`sgossner/VCSL`, CC0), commit `c1ea7bc`; strings, brass and orchestral woodwinds from VSCO 2 Community Edition (`sgossner/VSCO-2-CE`, CC0), commit `4403009`, sustained notes cut to 4 s with a fade (no loop points yet). Note names are the sounding pitch (the source names some instruments an octave low; corrected here and checked by the lowest strong partial).
+Keys, mallets, harp and kalimba are from the Versilian Community Sample Library (`sgossner/VCSL`, CC0), commit `c1ea7bc`; strings, brass and orchestral woodwinds from VSCO 2 Community Edition (`sgossner/VSCO-2-CE`, CC0), commit `4403009`, sustained notes cut to 4 s with a fade. Note names are the sounding pitch (the source names some instruments an octave low; corrected here and checked by the lowest strong partial).
 
 Drums are one-shots named by the hit (`snare/hitsn-v5.ogg`; `v` is the loudness layer of the source, higher is louder). Every file is set to the same peak, so the player scales a soft layer down itself.
+
+Sustained tones carry `loop: [start, end]` (samples) and `seam` in `index.json`: play to `end`, jump back to `start`. `seam` under 0.15 is a clean jump (winds, brass, contrabass). Over 0.3 (the three string sections, pipe organ, some solo violin notes) the jump is heard: cross-fade about 0.2 s across it instead.
