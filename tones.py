@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Cut one instrument's tones from a CC0 sample repo into the tone set format.
+
+python3 tools/lib/tones.py <tree.json> <owner/repo> <commit> <id> <out dir> '<path regex>' [--max 6] [--step 3] [--kind pitched|oneshot]
+
+<tree.json> is the saved answer of GET /repos/<owner/repo>/git/trees/<commit>?recursive=1.
+The regex is matched against each path and must have a group named `note` (C#4, Db4, A0).
+Only the chosen files are fetched (raw.githubusercontent.com), never the whole repo.
+Per note: mono, 44.1 kHz, leading silence cut, at most --max seconds with a 0.25 s fade out,
+peak -3 dB, ogg. Writes <out>/<id>/<note>.ogg and one line per tone in <out>/index.json.
+Prints per note: pitch found against the name (cents), length, bytes."""
+import sys, re, json, os, subprocess, hashlib, urllib.request, urllib.parse, tempfile
+import numpy as np, soundfile as sf
+from scipy.signal import resample_poly
+
+args = [a for a in sys.argv[1:] if not a.startswith('--')]
+opt = lambda k, d: (sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d)
+tree, repo, commit, iid, out, rx = args[:6]
+MAX, STEP, KIND = float(opt('--max', 6)), int(opt('--step', 3)), opt('--kind', 'pitched')
+NAMES = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
+SHARP = ['C', 'Cs', 'D', 'Ds', 'E', 'F', 'Fs', 'G', 'Gs', 'A', 'As', 'B']
+
+def midi(n):
+    m = re.fullmatch(r'([A-Ga-g])([#sb]?)(-?\d)', n)
+    return 12 * (int(m.group(3)) + 1) + NAMES[m.group(1).upper()] + {'#': 1, 's': 1, 'b': -1, '': 0}[m.group(2)]
+name = lambda m: f"{SHARP[m % 12]}{m // 12 - 1}"   # file-safe: Cs4, not C#4
+
+def pitch(x, rate, want):
+    """Strongest autocorrelation lag within 2 semitones of the named note, 0.1-0.6 s in."""
+    seg = x[int(rate * 0.1):int(rate * 0.6)]
+    if len(seg) < rate * 0.2: return None
+    seg = seg - seg.mean(); n = 1 << (2 * len(seg) - 1).bit_length()
+    ac = np.fft.irfft(np.abs(np.fft.rfft(seg, n)) ** 2)
+    lo, hi = int(rate / (want * 1.122)), int(rate / (want / 1.122)) + 1
+    if lo < 2 or hi >= len(ac) - 1: return None
+    k = lo + int(ac[lo:hi].argmax()); a, b, c = ac[k - 1], ac[k], ac[k + 1]
+    k += 0.5 * (a - c) / (a - 2 * b + c) if (a - 2 * b + c) else 0
+    return rate / k
+
+found = {}
+for t in json.load(open(tree))['tree']:
+    m = re.search(rx, t['path'])
+    if t['type'] == 'blob' and m: found.setdefault(midi(m.group('note')), t['path'])
+notes = sorted(found)
+if not notes: sys.exit('no file matched')
+pick = []
+for target in range(notes[0], notes[-1] + 1, STEP):   # nearest recorded note to each step
+    n = min(notes, key=lambda v: abs(v - target))
+    if n not in pick: pick.append(n)
+if notes[-1] not in pick and notes[-1] - pick[-1] > 1: pick.append(notes[-1])
+
+os.makedirs(f'{out}/{iid}', exist_ok=True)
+idx_path = f'{out}/index.json'
+old = [l for l in open(idx_path).read().splitlines()[1:-1]] if os.path.exists(idx_path) else []
+rows = [json.loads(l.rstrip(',')) for l in old if l.strip()]
+rows = [r for r in rows if r['inst'] != iid]
+tmp = tempfile.mkdtemp()
+for n in pick:
+    src = found[n]
+    url = f'https://raw.githubusercontent.com/{repo}/{commit}/' + urllib.parse.quote(src)
+    raw = f'{tmp}/in.wav'; urllib.request.urlretrieve(url, raw)
+    x, rate = sf.read(raw, always_2d=True); x = x.mean(axis=1)
+    if rate != 44100: x = resample_poly(x, 44100, rate); rate = 44100
+    env = np.abs(x); start = int(np.argmax(env > env.max() * 0.02)); x = x[max(0, start - 64):]
+    cut = len(x) > MAX * rate
+    if cut: x = x[:int(MAX * rate)]
+    tail = np.abs(x) > np.abs(x).max() * 0.001   # drop the silent end
+    x = x[:len(x) - int(np.argmax(tail[::-1]))]
+    f = int(rate * 0.25) if cut else int(rate * 0.02)
+    f = min(f, len(x)); x[-f:] *= np.linspace(1, 0, f)
+    x[:32] *= np.linspace(0, 1, 32)
+    x *= 10 ** (-3 / 20) / np.abs(x).max()
+    wav = f'{tmp}/out.wav'; sf.write(wav, x, rate, subtype='PCM_16')
+    file = f'{iid}/{name(n)}.ogg'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wav, '-c:a', 'libvorbis', '-q:a', '5', f'{out}/{file}'], check=True)
+    want = 440 * 2 ** ((n - 69) / 12)
+    hz = pitch(x, rate, want) if KIND == 'pitched' else None
+    cents = round(1200 * np.log2(hz / want)) if hz else None
+    b = open(f'{out}/{file}', 'rb').read()
+    rows.append({'id': f'{iid}/{name(n)}', 'inst': iid, 'note': name(n), 'midi': n, 'file': file, 'sec': round(len(x) / rate, 2),
+                 'cents': cents, 'faded': cut, 'bytes': len(b), 'sha': hashlib.sha1(b).hexdigest()[:10],
+                 'src': f'{repo}@{commit[:7]}:{src}', 'licence': 'CC0-1.0'})
+    print(f"{name(n):5} {len(x)/rate:5.2f} s  {'faded' if cut else 'whole'}  pitch {cents if cents is not None else '?':>4} cents  {len(b)//1024} KB")
+rows.sort(key=lambda r: (r['inst'], r['midi']))
+open(idx_path, 'w').write('[\n' + ',\n'.join(json.dumps(r) for r in rows) + '\n]\n')
+mine = [r for r in rows if r['inst'] == iid]
+print(f"{iid}: {len(mine)} tones, {sum(r['bytes'] for r in mine)//1024} KB, {notes[0]}-{notes[-1]} midi, {len(notes)} recorded")
