@@ -14,15 +14,26 @@ Code: MIT (`LICENSE`). Samples: CC0-1.0, as released by their makers; each line 
 
 | id | Tones | Range | KB | What |
 |---|---|---|---|---|
+| `cello-section` | 13 | C2 to F5 | 583 | cello section, sustained vibrato |
 | `concert-harp` | 21 | E1 to F7 | 970 | concert harp |
+| `contrabass` | 10 | Fs1 to B3 | 401 | solo contrabass, bowed with vibrato |
+| `french-horn` | 8 | C2 to C4 | 260 | french horn, sustained |
 | `glockenspiel` | 6 | G5 to C8 | 193 | glockenspiel, medium |
 | `grand-piano` | 29 | As0 to Gs7 | 1619 | Steinway B, close, medium loud |
 | `harpsichord` | 20 | D1 to C6 | 1077 | French harpsichord |
+| `kalimba` | 11 | B2 to B4 | 359 | kalimba (Kenya), tines up to 44 cents off the names |
 | `marimba` | 10 | F2 to C7 | 182 | marimba, medium |
 | `pipe-organ` | 21 | C1 to C6 | 891 | pipe organ, loud stop |
+| `solo-violin` | 15 | G3 to C7 | 765 | solo violin, bowed with vibrato, loud |
+| `trombone` | 11 | As1 to F4 | 446 | tenor trombone, sustained |
+| `trumpet` | 10 | F3 to C6 | 448 | trumpet, sustained, loud |
+| `tuba` | 7 | As1 to As3 | 248 | tuba, sustained |
+| `tubular-bells-2` | 9 | C4 to E5 | 450 | tubular bells, second set, loud |
 | `tubular-bells` | 4 | C3 to As3 | 219 | tubular bells, loud (4 notes only in the source layer) |
 | `upright-piano` | 13 | C1 to C7 | 523 | Yamaha upright, medium |
 | `vibraphone` | 11 | F3 to E6 | 404 | vibraphone, hard mallets |
+| `viola-section` | 12 | C3 to D6 | 603 | viola section, sustained vibrato |
+| `violin-section` | 10 | G3 to D6 | 483 | violin section, sustained vibrato |
 | `xylophone` | 8 | G4 to C8 | 90 | xylophone, medium mallets |
 
-All from the Versilian Community Sample Library (`sgossner/VCSL`, CC0), commit `c1ea7bc`. Note names are the sounding pitch (the source names some instruments an octave low; corrected here and checked by the lowest strong partial).
+Keys, mallets, harp and kalimba are from the Versilian Community Sample Library (`sgossner/VCSL`, CC0), commit `c1ea7bc`; strings and brass from VSCO 2 Community Edition (`sgossner/VSCO-2-CE`, CC0), commit `4403009`, sustained notes cut to 4 s with a fade (no loop points yet). Note names are the sounding pitch (the source names some instruments an octave low; corrected here and checked by the lowest strong partial).
