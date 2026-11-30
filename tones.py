@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """Cut one instrument's tones from a CC0 sample repo into the tone set format.
 
-python3 tools/lib/tones.py <tree.json> <owner/repo> <commit> <id> <out dir> '<path regex>' [--max 6] [--step 3] [--kind pitched|oneshot]
+python3 tools/lib/tones.py <tree.json> <owner/repo> <commit> <id> <out dir> '<path regex>' [--max 6] [--step 3] [--kind pitched|oneshot] [--octave 1]
 
 <tree.json> is the saved answer of GET /repos/<owner/repo>/git/trees/<commit>?recursive=1.
 The regex is matched against each path and must have a group named `note` (C#4, Db4, A0).
 Only the chosen files are fetched (raw.githubusercontent.com), never the whole repo.
 Per note: mono, 44.1 kHz, leading silence cut, at most --max seconds with a 0.25 s fade out,
 peak -3 dB, ogg. Writes <out>/<id>/<note>.ogg and one line per tone in <out>/index.json.
-Prints per note: pitch found against the name (cents), length, bytes."""
+Prints per note: pitch found against the name (cents), `low` (lowest strong partial divided by the
+named pitch), length, bytes. The cents check cannot see an octave error. If `low` is 2.0 on nearly every
+note, the source names notes an octave low: run again with --octave 1 (VCSL does this for the upright,
+harpsichord and mallets). A weak fundamental (bass piano, bells) also gives 2 or more: look at the whole column."""
 import sys, re, json, os, subprocess, hashlib, urllib.request, urllib.parse, tempfile
 import numpy as np, soundfile as sf
 from scipy.signal import resample_poly
@@ -17,6 +20,7 @@ args = [a for a in sys.argv[1:] if not a.startswith('--')]
 opt = lambda k, d: (sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d)
 tree, repo, commit, iid, out, rx = args[:6]
 MAX, STEP, KIND = float(opt('--max', 6)), int(opt('--step', 3)), opt('--kind', 'pitched')
+OCT = 12 * int(opt('--octave', 0))
 NAMES = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
 SHARP = ['C', 'Cs', 'D', 'Ds', 'E', 'F', 'Fs', 'G', 'Gs', 'A', 'As', 'B']
 
@@ -40,7 +44,7 @@ def pitch(x, rate, want):
 found = {}
 for t in json.load(open(tree))['tree']:
     m = re.search(rx, t['path'])
-    if t['type'] == 'blob' and m: found.setdefault(midi(m.group('note')), t['path'])
+    if t['type'] == 'blob' and m: found.setdefault(midi(m.group('note')) + OCT, t['path'])
 notes = sorted(found)
 if not notes: sys.exit('no file matched')
 pick = []
@@ -76,11 +80,14 @@ for n in pick:
     want = 440 * 2 ** ((n - 69) / 12)
     hz = pitch(x, rate, want) if KIND == 'pitched' else None
     cents = round(1200 * np.log2(hz / want)) if hz else None
+    seg = x[int(rate * 0.05):int(rate * 1.0)]; sp = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), 1 << 18)); fr = np.fft.rfftfreq(1 << 18, 1 / rate)
+    k = int(np.argmax((sp > sp.max() * 10 ** (-25 / 20)) & (fr > want * 0.4))); k += int(np.argmax(sp[k:k + int(want * 0.2 / fr[1]) + 2]))
+    low = round(float(fr[k] / want), 2)
     b = open(f'{out}/{file}', 'rb').read()
     rows.append({'id': f'{iid}/{name(n)}', 'inst': iid, 'note': name(n), 'midi': n, 'file': file, 'sec': round(len(x) / rate, 2),
-                 'cents': cents, 'faded': cut, 'bytes': len(b), 'sha': hashlib.sha1(b).hexdigest()[:10],
+                 'cents': cents, 'low': low, 'faded': cut, 'bytes': len(b), 'sha': hashlib.sha1(b).hexdigest()[:10],
                  'src': f'{repo}@{commit[:7]}:{src}', 'licence': 'CC0-1.0'})
-    print(f"{name(n):5} {len(x)/rate:5.2f} s  {'faded' if cut else 'whole'}  pitch {cents if cents is not None else '?':>4} cents  {len(b)//1024} KB")
+    print(f"{name(n):5} {len(x)/rate:5.2f} s  {'faded' if cut else 'whole'}  pitch {cents if cents is not None else '?':>4} cents  low {low:4.2f}  {len(b)//1024} KB")
 rows.sort(key=lambda r: (r['inst'], r['midi']))
 open(idx_path, 'w').write('[\n' + ',\n'.join(json.dumps(r) for r in rows) + '\n]\n')
 mine = [r for r in rows if r['inst'] == iid]
