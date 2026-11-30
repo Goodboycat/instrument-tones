@@ -24,7 +24,7 @@ Code: MIT (`LICENSE`). Samples: CC0-1.0, as released by their makers; each line 
 | `french-horn` | 8 | C2 to C4 | 260 | french horn, sustained |
 | `glockenspiel` | 6 | G5 to C8 | 193 | glockenspiel, medium |
 | `grand-piano` | 29 | As0 to Gs7 | 1619 | Steinway B, close, medium loud |
-| `harmonica` | 13 | C3 to C7 | 688 | chromatic harmonica (Hohner Super 64), C notes only in the source |
+| `harmonica` | 13 | C3 to C7 | 688 | chromatic harmonica (Hohner Super 64), C, E and G of each octave in the source |
 | `harpsichord` | 20 | D1 to C6 | 1077 | French harpsichord |
 | `kalimba` | 11 | B2 to B4 | 359 | kalimba (Kenya), tines up to 44 cents off the names |
 | `marimba` | 10 | F2 to C7 | 182 | marimba, medium |
