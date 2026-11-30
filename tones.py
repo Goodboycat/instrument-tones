@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cut one instrument's tones from a CC0 sample repo into the tone set format.
 
-python3 tools/lib/tones.py <tree.json> <owner/repo> <commit> <id> <out dir> '<path regex>' [--max 6] [--step 3] [--kind pitched|oneshot] [--octave 1]
+python3 tools/lib/tones.py <tree.json> <owner/repo> <commit> <id> <out dir> '<path regex>' [--max 6] [--step 3] [--kind pitched|oneshot] [--octave 1] [--name-by-pitch]
 
 <tree.json> is the saved answer of GET /repos/<owner/repo>/git/trees/<commit>?recursive=1.
 The regex is matched against each path and must have a group named `note` (C#4, Db4, A0).
@@ -14,6 +14,9 @@ note, the source names notes an octave low: run again with --octave 1 (VCSL does
 harpsichord and mallets). A weak fundamental (bass piano, bells) also gives 2 or more: look at the whole column.
 Drums and other unpitched hits: --kind oneshot, and the regex has a group named `hit` instead of `note`
 (snare-v5, crash-ff); every matched file is kept as <id>/<hit>.ogg, `midi` is its order, no pitch check.
+Pitched files whose names carry no note (VCSL `Timpani 2`: Timpani3B_hit_v3): --name-by-pitch, regex group `hit`;
+every matched file is fetched, its pitch measured (the lowest strong partial with a fifth above it: a kettledrum's loudest partial is often that fifth) and it is named by the
+nearest note; `cents` is then the distance to that note, not a check of a name. Prints the table hit -> Hz -> note.
 
 Loop points for sustained tones:  python3 tools/lib/tones.py --loop <out dir> <id,id,...>
 Per tone at least 3 s long: tries 8 starts between 1.0 and 2.0 s, for each the end 0.8 to 1.6 s later whose next
@@ -51,7 +54,7 @@ args = [a for a in sys.argv[1:] if not a.startswith('--')]
 opt = lambda k, d: (sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d)
 tree, repo, commit, iid, out, rx = args[:6]
 MAX, STEP, KIND = float(opt('--max', 6)), int(opt('--step', 3)), opt('--kind', 'pitched')
-OCT = 12 * int(opt('--octave', 0))
+OCT = 12 * int(opt('--octave', 0)); NAMEBY = '--name-by-pitch' in sys.argv
 NAMES = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
 SHARP = ['C', 'Cs', 'D', 'Ds', 'E', 'F', 'Fs', 'G', 'Gs', 'A', 'As', 'B']
 
@@ -72,12 +75,39 @@ def pitch(x, rate, want):
     k += 0.5 * (a - c) / (a - 2 * b + c) if (a - 2 * b + c) else 0
     return rate / k
 
+def load(src):
+    raw = f'{tmp}/in.wav'; urllib.request.urlretrieve(f'https://raw.githubusercontent.com/{repo}/{commit}/' + urllib.parse.quote(src), raw)
+    x, rate = sf.read(raw, always_2d=True); x = x.mean(axis=1)
+    return resample_poly(x, 44100, rate) if rate != 44100 else x
+
+def free_pitch(x, rate=44100):
+    """Kettledrum pitch: the lowest strong partial (45 to 700 Hz) that has another one a fifth above it (1.42 to 1.62).
+    The loudest partial is often that fifth, and autocorrelation lands on it or on a beat. None when no such pair."""
+    from scipy.signal import find_peaks
+    env = np.abs(x); x = x[int(np.argmax(env > env.max() * 0.02)):]
+    seg = x[int(rate * 0.1):int(rate * 1.1)]; n = 1 << 18
+    sp = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), n)); fr = np.fft.rfftfreq(n, 1 / rate)
+    sel = (fr > 45) & (fr < 700); sp, fr = sp[sel], fr[sel]
+    pk = find_peaks(sp, height=sp.max() * 0.12, distance=int(6 / (rate / n)))[0]
+    for k in pk:
+        if any(1.42 < fr[j] / fr[k] < 1.62 for j in pk): return float(fr[k])
+    return None
+
+tmp = tempfile.mkdtemp()
 found, hits = {}, {}
 for t in json.load(open(tree))['tree']:
     m = re.search(rx, t['path'])
-    if t['type'] == 'blob' and m and KIND == 'oneshot': hits[m.group('hit')] = t['path']
+    if t['type'] == 'blob' and m and (KIND == 'oneshot' or NAMEBY): hits[m.group('hit')] = t['path']
     elif t['type'] == 'blob' and m: found.setdefault(midi(m.group('note')) + OCT, t['path'])
-if KIND == 'oneshot':
+if NAMEBY:
+    best = {}
+    for h in sorted(hits):
+        hz = free_pitch(load(hits[h]))
+        if not hz: print(f"{h:14} no clear pitch, left out"); continue
+        mf = 69 + 12 * np.log2(hz / 440); n = int(round(mf)); off = abs(mf - n)
+        print(f"{h:14} {hz:7.1f} Hz  {name(n)} {round(100 * (mf - n)):+d}")
+        if n not in best or off < best[n]: best[n] = off; found[n] = hits[h]
+elif KIND == 'oneshot':
     order = sorted(hits); found = {i: hits[h] for i, h in enumerate(order)}; STEP = 1
     name = lambda i: re.sub(r'[^A-Za-z0-9]+', '-', order[i]).strip('-').lower()
 notes = sorted(found)
@@ -93,13 +123,9 @@ idx_path = f'{out}/index.json'
 old = [l for l in open(idx_path).read().splitlines()[1:-1]] if os.path.exists(idx_path) else []
 rows = [json.loads(l.rstrip(',')) for l in old if l.strip()]
 rows = [r for r in rows if r['inst'] != iid]
-tmp = tempfile.mkdtemp()
 for n in pick:
     src = found[n]
-    url = f'https://raw.githubusercontent.com/{repo}/{commit}/' + urllib.parse.quote(src)
-    raw = f'{tmp}/in.wav'; urllib.request.urlretrieve(url, raw)
-    x, rate = sf.read(raw, always_2d=True); x = x.mean(axis=1)
-    if rate != 44100: x = resample_poly(x, 44100, rate); rate = 44100
+    x, rate = load(src), 44100
     env = np.abs(x); start = int(np.argmax(env > env.max() * 0.02)); x = x[max(0, start - 64):]
     cut = len(x) > MAX * rate
     if cut: x = x[:int(MAX * rate)]
@@ -113,7 +139,7 @@ for n in pick:
     file = f'{iid}/{name(n)}.ogg'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wav, '-c:a', 'libvorbis', '-q:a', '5', f'{out}/{file}'], check=True)
     want = 440 * 2 ** ((n - 69) / 12)
-    hz = pitch(x, rate, want) if KIND == 'pitched' else None
+    hz = (free_pitch(x) if NAMEBY else pitch(x, rate, want)) if KIND == 'pitched' else None
     cents = round(1200 * np.log2(hz / want)) if hz else None
     seg = x[int(rate * 0.05):int(rate * 1.0)]; sp = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), 1 << 18)); fr = np.fft.rfftfreq(1 << 18, 1 / rate)
     k = int(np.argmax((sp > sp.max() * 10 ** (-25 / 20)) & (fr > want * 0.4))); k += int(np.argmax(sp[k:k + int(want * 0.2 / fr[1]) + 2]))

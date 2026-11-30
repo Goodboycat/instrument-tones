@@ -52,8 +52,30 @@ Code: MIT (`LICENSE`). Samples: CC0-1.0, as released by their makers; each line 
 | `viola-section` | 12 | C3 to D6 | 603 | viola section, sustained vibrato |
 | `violin-section` | 10 | G3 to D6 | 483 | violin section, sustained vibrato |
 | `xylophone` | 8 | G4 to C8 | 90 | xylophone, medium mallets |
+| `timpani` | 10 | D2 to Gs3 | 326 | timpani, medium hit, named by measured pitch |
+| `bongos` | 4 | one-shots | 40 | high and low bongo, open and muted |
+| `conga` | 3 | one-shots | 33 | conga, quinto, tumba, open hit |
+| `darbuka` | 4 | one-shots | 42 | darbuka, 4 strokes |
+| `frame-drum` | 4 | one-shots | 56 | large and small frame drum, open and muted |
+| `cajon` | 3 | one-shots | 27 | cajon, 3 strokes |
+| `claps` | 4 | one-shots | 28 | group clap x2, solo clap x2 |
+| `shaker` | 3 | one-shots | 24 | small shaker: down, up, slap |
+| `tambourine` | 3 | one-shots | 64 | tambourine: hit, shake, roll |
+| `triangle` | 3 | one-shots | 137 | triangle: open, muted, roll |
+| `cowbell` | 3 | one-shots | 29 | cowbell: open, muted, second bell |
+| `claves` | 2 | one-shots | 22 | two pairs of claves |
+| `woodblock` | 4 | one-shots | 40 | woodblock, 4 clicks |
+| `guiro` | 3 | one-shots | 57 | guiro: tap, fast and slow scrape |
+| `cabasa` | 2 | one-shots | 18 | cabasa: hit, rub |
+| `agogo` | 2 | one-shots | 33 | agogo bells, high and low |
+| `sleigh-bells` | 2 | one-shots | 63 | sleigh bells: hit, shake |
+| `gong` | 3 | one-shots | 201 | gong, 3 loudness levels, 8 s |
+| `mark-tree` | 2 | one-shots | 151 | mark tree, rising and falling sweep |
+| `vibraslap` | 2 | one-shots | 74 | vibraslap x2 |
 
 Keys, mallets, harp and kalimba are from the Versilian Community Sample Library (`sgossner/VCSL`, CC0), commit `c1ea7bc`; strings, brass and orchestral woodwinds from VSCO 2 Community Edition (`sgossner/VSCO-2-CE`, CC0), commit `4403009`, sustained notes cut to 4 s with a fade. Note names are the sounding pitch (the source names some instruments an octave low; corrected here and checked by the lowest strong partial).
+
+Timpani files in the source carry no note name: each was named by its measured pitch (the lowest strong partial that has a fifth above it), `cents` is the distance to that name, up to 42. Hand percussion is one-shots like the drums.
 
 Drums are one-shots named by the hit (`snare/hitsn-v5.ogg`; `v` is the loudness layer of the source, higher is louder). Every file is set to the same peak, so the player scales a soft layer down itself.
 
