@@ -68,6 +68,12 @@ Code: MIT (`LICENSE`). Samples: CC0-1.0, as released by their makers; each line 
 | `guiro` | 3 | one-shots | 57 | guiro: tap, fast and slow scrape |
 | `cabasa` | 2 | one-shots | 18 | cabasa: hit, rub |
 | `agogo` | 2 | one-shots | 33 | agogo bells, high and low |
+| `nylon-guitar` | 19 | Cs2 to C6 | 507 | Spanish classical guitar, nylon strings |
+| `steel-guitar` | 15 | E2 to B5 | 373 | steel-string acoustic guitar (Martin HD28) |
+| `electric-bass` | 12 | E1 to Ds2 | 362 | electric bass (Yamaha RBX), finger; one octave recorded, shift the top tone up to A2 |
+| `ukulele` | 13 | C4 to C6 | 314 | tenor ukulele |
+| `ukulele-strokes` | 2 | one-shots | 12 | ukulele body tap and muted strum (chuck) |
+| `accordion` | 17 | B2 to G5 | 503 | button accordion (Hohner), two reeds tuned 25 cents apart, looped |
 | `sleigh-bells` | 2 | one-shots | 63 | sleigh bells: hit, shake |
 | `gong` | 3 | one-shots | 201 | gong, 3 loudness levels, 8 s |
 | `mark-tree` | 2 | one-shots | 151 | mark tree, rising and falling sweep |
@@ -80,3 +86,5 @@ Timpani files in the source carry no note name: each was named by its measured p
 Drums are one-shots named by the hit (`snare/hitsn-v5.ogg`; `v` is the loudness layer of the source, higher is louder). Every file is set to the same peak, so the player scales a soft layer down itself.
 
 Sustained tones carry `loop: [start, end]` (samples) and `seam` in `index.json`: play to `end`, jump back to `start`. `seam` under 0.15 is a clean jump (winds, brass, contrabass). Over 0.3 (the three string sections, pipe organ, some solo violin notes) the jump is heard: cross-fade about 0.2 s across it instead.
+
+Sources other than VCSL and VSCO 2 CE (each CC0, licence file or sfz header read): `freepats/spanish-classical-guitar`, `freepats/electric-bass-YR`, `freepats/ukulele1`, `freepats/button-accordion-HN`, `sfzinstruments/Discord-SFZ-GM-Bank` (instrument `026` only). The accordion and ukulele recordings are out of tune as recorded and their sfz files say by how much (`tune`): that correction is baked into these files. The accordion sounds an octave below its file names, as its sfz maps it, and it has two reeds about 25 cents apart: the slow beat in a held note is the instrument. Its loop points come from the source's sfz.

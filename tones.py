@@ -17,20 +17,27 @@ Drums and other unpitched hits: --kind oneshot, and the regex has a group named 
 Pitched files whose names carry no note (VCSL `Timpani 2`: Timpani3B_hit_v3): --name-by-pitch, regex group `hit`;
 every matched file is fetched, its pitch measured (the lowest strong partial with a fifth above it: a kettledrum's loudest partial is often that fifth) and it is named by the
 nearest note; `cents` is then the distance to that note, not a check of a name. Prints the table hit -> Hz -> note.
+File names with no octave or no note (freepats `finger/E.flac`), or a source that is out of tune and says so in its sfz:
+--sfz '<path of the sfz in the repo>'. The note of each matched file is then the region's `pitch_keycenter` (or `key`),
+the regex needs no group, and the region's `tune` (cents) is baked in by resampling, so `cents` is read after the correction.
+A region's `loop_start` and `loop_end` are carried into `loop` (moved by the retune and the trim) with `seam` measured the same way.
 
 Loop points for sustained tones:  python3 tools/lib/tones.py --loop <out dir> <id,id,...>
 Per tone at least 3 s long: tries 8 starts between 1.0 and 2.0 s, for each the end 0.8 to 1.6 s later whose next
 1024 samples match the start's best; keeps the best pair. Writes `loop: [start, end]` (samples at 44.1 kHz) and
-`seam` (difference of the two windows over their level; under 0.15 is clean, over 0.3 is heard) in index.json."""
+`seam` (difference of the two windows over their level; under 0.15 is clean, over 0.3 is heard) in index.json.
+With --long (sections, organ: tones whose waveform never repeats) the loop is as long as the recording allows,
+start 0.8 to 1.2 s, end in the last half second before the fade: a short loop there repeats one swell of the players."""
 import sys, re, json, os, subprocess, hashlib, urllib.request, urllib.parse, tempfile
 import numpy as np, soundfile as sf
 from scipy.signal import resample_poly
 
-def find_loop(x, rate, w=1024):
+def find_loop(x, rate, w=1024, long=False):
     best = None
-    for s in np.linspace(1.0, 2.0, 8):
+    for s in (np.linspace(0.8, 1.2, 9) if long else np.linspace(1.0, 2.0, 8)):
         s = int(s * rate); a = x[s:s + w]
-        lo, hi = s + int(0.8 * rate), min(s + int(1.6 * rate), len(x) - int(0.3 * rate) - w)
+        end = len(x) - int(0.3 * rate) - w  # the cut's fade starts after this
+        lo, hi = (max(s + int(1.6 * rate), end - int(0.5 * rate)), end) if long else (s + int(0.8 * rate), min(s + int(1.6 * rate), end))
         if hi - lo < rate * 0.2: continue
         seg = x[lo:hi + w]; c = np.cumsum(np.r_[0, seg ** 2])
         err = (c[w:] - c[:-w]) - 2 * np.correlate(seg, a, 'valid') + (a ** 2).sum()
@@ -39,11 +46,11 @@ def find_loop(x, rate, w=1024):
     return best
 
 if '--loop' in sys.argv:
-    out, ids = sys.argv[2], sys.argv[3].split(',')
+    out, ids = [a for a in sys.argv[2:] if not a.startswith('--')][0], [a for a in sys.argv[2:] if not a.startswith('--')][1].split(',')
     rows = json.load(open(f'{out}/index.json'))
     for r in rows:
         if r['inst'] not in ids or r['sec'] < 3: continue
-        x, rate = sf.read(f"{out}/{r['file']}"); b = find_loop(x, rate)
+        x, rate = sf.read(f"{out}/{r['file']}"); b = find_loop(x, rate, long='--long' in sys.argv)
         if not b: continue
         r['loop'], r['seam'] = [b[0], b[1]], round(b[2], 3)
         print(f"{r['id']:24} loop {b[0]/rate:.3f}-{b[1]/rate:.3f} s  seam {b[2]:.3f}")
@@ -94,10 +101,28 @@ def free_pitch(x, rate=44100):
     return None
 
 tmp = tempfile.mkdtemp()
-found, hits = {}, {}
+found, hits, keys = {}, {}, {}
+SFZ = opt('--sfz', None)
+if SFZ:
+    txt = urllib.request.urlopen(f'https://raw.githubusercontent.com/{repo}/{commit}/' + urllib.parse.quote(SFZ)).read().decode('utf8', 'replace')
+    for reg in txt.split('<region>')[1:]:
+        reg = reg.split('<group>')[0]
+        sm = re.search(r'sample=([^\r\n]+?)(?=\s+[a-z_0-9]+=|\s*[\r\n]|\s*$)', reg)
+        km = re.search(r'pitch_keycenter=(\d+)', reg) or re.search(r'(?<![a-z])key=(\d+)', reg)
+        tm = re.search(r'(?<![a-z_])tune=(-?\d+)', reg)
+        lm = re.search(r'loop_start=(\d+)\s+loop_end=(\d+)', reg)
+        if sm and km: keys[os.path.normpath(os.path.join(os.path.dirname(SFZ), sm.group(1).replace('\\', '/')))] = (int(km.group(1)), int(tm.group(1)) if tm else 0, [int(lm.group(1)), int(lm.group(2))] if lm else None)
+
+def retune(x, cents):
+    """The sfz plays this file `cents` away from its recorded pitch: do the same once, here."""
+    from fractions import Fraction
+    fr = Fraction(2 ** (-cents / 1200)).limit_denominator(2000)
+    return resample_poly(x, fr.numerator, fr.denominator)
 for t in json.load(open(tree))['tree']:
     m = re.search(rx, t['path'])
     if t['type'] == 'blob' and m and (KIND == 'oneshot' or NAMEBY): hits[m.group('hit')] = t['path']
+    elif t['type'] == 'blob' and m and SFZ:
+        if t['path'] in keys: found.setdefault(keys[t['path']][0] + OCT, t['path'])
     elif t['type'] == 'blob' and m: found.setdefault(midi(m.group('note')) + OCT, t['path'])
 if NAMEBY:
     best = {}
@@ -125,8 +150,15 @@ rows = [json.loads(l.rstrip(',')) for l in old if l.strip()]
 rows = [r for r in rows if r['inst'] != iid]
 for n in pick:
     src = found[n]
-    x, rate = load(src), 44100
+    x, rate = load(src), 44100; n0 = len(x)
+    if keys.get(src, (0, 0))[1]: x = retune(x, keys[src][1])
+    grow = len(x) / n0   # the sfz counts loop points in the file's own samples (44.1 kHz sources only)
     env = np.abs(x); start = int(np.argmax(env > env.max() * 0.02)); x = x[max(0, start - 64):]
+    lp = keys.get(src, (0, 0, None))[2]
+    lp = [int(round(v * grow)) - max(0, start - 64) for v in lp] if lp else None
+    if lp and 0 < lp[0] < lp[1] <= len(x):   # a loop that ends at the file's end: add 0.3 s of its next turn, so the fade falls after it
+        x = np.r_[x[:lp[1]], x[lp[0]:lp[0] + int(0.3 * rate)]]
+    else: lp = None
     cut = len(x) > MAX * rate
     if cut: x = x[:int(MAX * rate)]
     tail = np.abs(x) > np.abs(x).max() * 0.001   # drop the silent end
@@ -148,6 +180,10 @@ for n in pick:
     rows.append({'id': f'{iid}/{name(n)}', 'inst': iid, 'note': name(n), 'midi': n, 'file': file, 'sec': round(len(x) / rate, 2),
                  'cents': cents, 'low': low, 'faded': cut, 'bytes': len(b), 'sha': hashlib.sha1(b).hexdigest()[:10],
                  'src': f'{repo}@{commit[:7]}:{src}', 'licence': 'CC0-1.0'})
+    if lp and lp[0] > 1024 and lp[1] < len(x):   # seam: the 1024 samples before each point, as the jump joins them
+        a, b2 = x[lp[0] - 1024:lp[0]], x[lp[1] - 1024:lp[1]]
+        rows[-1]['loop'], rows[-1]['seam'] = lp, round(float(np.sqrt(((a - b2) ** 2).sum() / max((a ** 2).sum(), 1e-12))), 3)
+        print(f"      loop {lp[0]/rate:.3f}-{lp[1]/rate:.3f} s  seam {rows[-1]['seam']}")
     print(f"{name(n):5} {len(x)/rate:5.2f} s  {'faded' if cut else 'whole'}  pitch {cents if cents is not None else '?':>4} cents  low {low:4.2f}  {len(b)//1024} KB")
 rows.sort(key=lambda r: (r['inst'], r['midi']))
 open(idx_path, 'w').write('[\n' + ',\n'.join(json.dumps(r) for r in rows) + '\n]\n')
