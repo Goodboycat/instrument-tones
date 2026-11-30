@@ -11,7 +11,9 @@ peak -3 dB, ogg. Writes <out>/<id>/<note>.ogg and one line per tone in <out>/ind
 Prints per note: pitch found against the name (cents), `low` (lowest strong partial divided by the
 named pitch), length, bytes. The cents check cannot see an octave error. If `low` is 2.0 on nearly every
 note, the source names notes an octave low: run again with --octave 1 (VCSL does this for the upright,
-harpsichord and mallets). A weak fundamental (bass piano, bells) also gives 2 or more: look at the whole column."""
+harpsichord and mallets). A weak fundamental (bass piano, bells) also gives 2 or more: look at the whole column.
+Drums and other unpitched hits: --kind oneshot, and the regex has a group named `hit` instead of `note`
+(snare-v5, crash-ff); every matched file is kept as <id>/<hit>.ogg, `midi` is its order, no pitch check."""
 import sys, re, json, os, subprocess, hashlib, urllib.request, urllib.parse, tempfile
 import numpy as np, soundfile as sf
 from scipy.signal import resample_poly
@@ -41,10 +43,14 @@ def pitch(x, rate, want):
     k += 0.5 * (a - c) / (a - 2 * b + c) if (a - 2 * b + c) else 0
     return rate / k
 
-found = {}
+found, hits = {}, {}
 for t in json.load(open(tree))['tree']:
     m = re.search(rx, t['path'])
-    if t['type'] == 'blob' and m: found.setdefault(midi(m.group('note')) + OCT, t['path'])
+    if t['type'] == 'blob' and m and KIND == 'oneshot': hits[m.group('hit')] = t['path']
+    elif t['type'] == 'blob' and m: found.setdefault(midi(m.group('note')) + OCT, t['path'])
+if KIND == 'oneshot':
+    order = sorted(hits); found = {i: hits[h] for i, h in enumerate(order)}; STEP = 1
+    name = lambda i: re.sub(r'[^A-Za-z0-9]+', '-', order[i]).strip('-').lower()
 notes = sorted(found)
 if not notes: sys.exit('no file matched')
 pick = []

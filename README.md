@@ -15,26 +15,33 @@ Code: MIT (`LICENSE`). Samples: CC0-1.0, as released by their makers; each line 
 | id | Tones | Range | KB | What |
 |---|---|---|---|---|
 | `alto-recorder` | 9 | F4 to E6 | 395 | baroque alto recorder, sustained |
+| `bass-drum` | 3 | one-shots | 64 | concert bass drum, 3 loudness levels |
 | `bassoon` | 12 | As1 to Ds5 | 486 | bassoon, sustained |
 | `cello-section` | 13 | C2 to F5 | 583 | cello section, sustained vibrato |
 | `clarinet` | 10 | D3 to D6 | 442 | clarinet, long sustain |
 | `concert-harp` | 21 | E1 to F7 | 970 | concert harp |
 | `contrabass` | 10 | Fs1 to B3 | 401 | solo contrabass, bowed with vibrato |
+| `crash-cymbals` | 4 | one-shots | 177 | clash cymbals, 3 levels and a short choke |
 | `flute` | 10 | C4 to C7 | 405 | flute, sustained, no vibrato, soft |
 | `french-horn` | 8 | C2 to C4 | 260 | french horn, sustained |
 | `glockenspiel` | 6 | G5 to C8 | 193 | glockenspiel, medium |
 | `grand-piano` | 29 | As0 to Gs7 | 1619 | Steinway B, close, medium loud |
 | `harmonica` | 13 | C3 to C7 | 688 | chromatic harmonica (Hohner Super 64), C, E and G of each octave in the source |
 | `harpsichord` | 20 | D1 to C6 | 1077 | French harpsichord |
+| `hi-hat` | 6 | one-shots | 93 | hi-hat: pedal close, closed x3, loose, open |
 | `kalimba` | 11 | B2 to B4 | 359 | kalimba (Kenya), tines up to 44 cents off the names |
 | `marimba` | 10 | F2 to C7 | 182 | marimba, medium |
 | `oboe` | 9 | As3 to F6 | 396 | oboe, sustained, loud |
 | `ocarina` | 6 | A4 to C6 | 192 | ocarina, sustained |
 | `piccolo` | 5 | G5 to G7 | 222 | piccolo, sustained (5 notes in the source) |
 | `pipe-organ` | 21 | C1 to C6 | 891 | pipe organ, loud stop |
+| `snare` | 7 | one-shots | 116 | snare: snares on x3, snares off x2, stick click, roll |
 | `solo-violin` | 15 | G3 to C7 | 765 | solo violin, bowed with vibrato, loud |
 | `soprano-recorder` | 9 | C5 to C7 | 383 | baroque soprano recorder, sustained |
+| `suspended-cymbal` | 6 | one-shots | 315 | suspended cymbal: mallet x3, stick x2, bell |
 | `tenor-sax` | 16 | Gs2 to E6 | 750 | tenor saxophone, no vibrato |
+| `tom-high` | 3 | one-shots | 61 | high tom, stick, 3 levels |
+| `tom-low` | 3 | one-shots | 62 | low tom, stick, 3 levels |
 | `trombone` | 11 | As1 to F4 | 446 | tenor trombone, sustained |
 | `trumpet` | 10 | F3 to C6 | 448 | trumpet, sustained, loud |
 | `tuba` | 7 | As1 to As3 | 248 | tuba, sustained |
@@ -47,3 +54,5 @@ Code: MIT (`LICENSE`). Samples: CC0-1.0, as released by their makers; each line 
 | `xylophone` | 8 | G4 to C8 | 90 | xylophone, medium mallets |
 
 Keys, mallets, harp and kalimba are from the Versilian Community Sample Library (`sgossner/VCSL`, CC0), commit `c1ea7bc`; strings, brass and orchestral woodwinds from VSCO 2 Community Edition (`sgossner/VSCO-2-CE`, CC0), commit `4403009`, sustained notes cut to 4 s with a fade (no loop points yet). Note names are the sounding pitch (the source names some instruments an octave low; corrected here and checked by the lowest strong partial).
+
+Drums are one-shots named by the hit (`snare/hitsn-v5.ogg`; `v` is the loudness layer of the source, higher is louder). Every file is set to the same peak, so the player scales a soft layer down itself.
