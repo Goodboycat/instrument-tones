@@ -19,8 +19,14 @@ every matched file is fetched, its pitch measured (the lowest strong partial wit
 nearest note; `cents` is then the distance to that note, not a check of a name. Prints the table hit -> Hz -> note.
 File names with no octave or no note (freepats `finger/E.flac`), or a source that is out of tune and says so in its sfz:
 --sfz '<path of the sfz in the repo>'. The note of each matched file is then the region's `pitch_keycenter` (or `key`),
-the regex needs no group, and the region's `tune` (cents) is baked in by resampling, so `cents` is read after the correction.
+the regex needs no group (a keycenter written as a name, `c2`, is read too: c4 is 60), and the region's `tune` (cents) is baked in by resampling, so `cents` is read after the correction.
 A region's `loop_start` and `loop_end` are carried into `loop` (moved by the retune and the trim) with `seam` measured the same way.
+An instrument that was itself off the note when recorded, with no `tune` in its sfz (a banjo half a semitone sharp):
+--fix-tune 10 moves every tone measured more than 10 cents off by that amount (resampling) and writes `tuned` (cents moved) in its row;
+`cents` is read after the move. Not for bells and tines, which keep their own tuning (--step 1 and the measured cents instead).
+
+A source released another way (the Unlicense): --licence Unlicense writes that in each row instead of CC0-1.0.
+A tone whose loudest second sits off centre (a driven amp) is high-passed at 20 Hz; the line `dc ... removed` says when.
 
 Loop points for sustained tones:  python3 tools/lib/tones.py --loop <out dir> <id,id,...>
 Per tone at least 3 s long: tries 8 starts between 1.0 and 2.0 s, for each the end 0.8 to 1.6 s later whose next
@@ -61,7 +67,7 @@ args = [a for a in sys.argv[1:] if not a.startswith('--')]
 opt = lambda k, d: (sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d)
 tree, repo, commit, iid, out, rx = args[:6]
 MAX, STEP, KIND = float(opt('--max', 6)), int(opt('--step', 3)), opt('--kind', 'pitched')
-OCT = 12 * int(opt('--octave', 0)); NAMEBY = '--name-by-pitch' in sys.argv
+FIX = float(opt('--fix-tune', 0)); OCT = 12 * int(opt('--octave', 0)); NAMEBY = '--name-by-pitch' in sys.argv
 NAMES = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
 SHARP = ['C', 'Cs', 'D', 'Ds', 'E', 'F', 'Fs', 'G', 'Gs', 'A', 'As', 'B']
 
@@ -108,10 +114,10 @@ if SFZ:
     for reg in txt.split('<region>')[1:]:
         reg = reg.split('<group>')[0]
         sm = re.search(r'sample=([^\r\n]+?)(?=\s+[a-z_0-9]+=|\s*[\r\n]|\s*$)', reg)
-        km = re.search(r'pitch_keycenter=(\d+)', reg) or re.search(r'(?<![a-z])key=(\d+)', reg)
+        km = re.search(r'pitch_keycenter=(\d+|[A-Ga-g][#b]?-?\d)', reg) or re.search(r'(?<![a-z])key=(\d+|[A-Ga-g][#b]?-?\d)', reg)
         tm = re.search(r'(?<![a-z_])tune=(-?\d+)', reg)
         lm = re.search(r'loop_start=(\d+)\s+loop_end=(\d+)', reg)
-        if sm and km: keys[os.path.normpath(os.path.join(os.path.dirname(SFZ), sm.group(1).replace('\\', '/')))] = (int(km.group(1)), int(tm.group(1)) if tm else 0, [int(lm.group(1)), int(lm.group(2))] if lm else None)
+        if sm and km: keys[os.path.normpath(os.path.join(os.path.dirname(SFZ), sm.group(1).replace('\\', '/')))] = (int(km.group(1)) if km.group(1).isdigit() else midi(km.group(1)), int(tm.group(1)) if tm else 0, [int(lm.group(1)), int(lm.group(2))] if lm else None)
 
 def retune(x, cents):
     """The sfz plays this file `cents` away from its recorded pitch: do the same once, here."""
@@ -153,12 +159,21 @@ for n in pick:
     x, rate = load(src), 44100; n0 = len(x)
     if keys.get(src, (0, 0))[1]: x = retune(x, keys[src][1])
     grow = len(x) / n0   # the sfz counts loop points in the file's own samples (44.1 kHz sources only)
+    k0 = int(np.argmax(np.abs(x))); dc = float(x[k0:k0 + 44100].mean() / max(np.abs(x).max(), 1e-9))   # the loudest second: the offset fades with the note
+    if abs(dc) > 0.01:   # a driven amp leaves the wave off centre while it is loud: 20 Hz high-pass, both ways so nothing moves in time
+        from scipy.signal import butter, sosfiltfilt
+        x = sosfiltfilt(butter(2, 20, 'hp', fs=rate, output='sos'), x); print(f"      dc {dc:+.3f} of peak removed")
     env = np.abs(x); start = int(np.argmax(env > env.max() * 0.02)); x = x[max(0, start - 64):]
     lp = keys.get(src, (0, 0, None))[2]
     lp = [int(round(v * grow)) - max(0, start - 64) for v in lp] if lp else None
     if lp and 0 < lp[0] < lp[1] <= len(x):   # a loop that ends at the file's end: add 0.3 s of its next turn, so the fade falls after it
         x = np.r_[x[:lp[1]], x[lp[0]:lp[0] + int(0.3 * rate)]]
     else: lp = None
+    tuned = None
+    if FIX and KIND == 'pitched' and not NAMEBY:   # the instrument itself was off the note when recorded: move it by what is measured
+        hz0 = pitch(x, rate, 440 * 2 ** ((n - 69) / 12))
+        c0 = 1200 * np.log2(hz0 / (440 * 2 ** ((n - 69) / 12))) if hz0 else 0
+        if abs(c0) > FIX: x = retune(x, -c0); tuned = round(-c0)
     cut = len(x) > MAX * rate
     if cut: x = x[:int(MAX * rate)]
     tail = np.abs(x) > np.abs(x).max() * 0.001   # drop the silent end
@@ -179,12 +194,13 @@ for n in pick:
     b = open(f'{out}/{file}', 'rb').read()
     rows.append({'id': f'{iid}/{name(n)}', 'inst': iid, 'note': name(n), 'midi': n, 'file': file, 'sec': round(len(x) / rate, 2),
                  'cents': cents, 'low': low, 'faded': cut, 'bytes': len(b), 'sha': hashlib.sha1(b).hexdigest()[:10],
-                 'src': f'{repo}@{commit[:7]}:{src}', 'licence': 'CC0-1.0'})
+                 'src': f'{repo}@{commit[:7]}:{src}', 'licence': opt('--licence', 'CC0-1.0')})
+    if tuned: rows[-1]['tuned'] = tuned
     if lp and lp[0] > 1024 and lp[1] < len(x):   # seam: the 1024 samples before each point, as the jump joins them
         a, b2 = x[lp[0] - 1024:lp[0]], x[lp[1] - 1024:lp[1]]
         rows[-1]['loop'], rows[-1]['seam'] = lp, round(float(np.sqrt(((a - b2) ** 2).sum() / max((a ** 2).sum(), 1e-12))), 3)
         print(f"      loop {lp[0]/rate:.3f}-{lp[1]/rate:.3f} s  seam {rows[-1]['seam']}")
-    print(f"{name(n):5} {len(x)/rate:5.2f} s  {'faded' if cut else 'whole'}  pitch {cents if cents is not None else '?':>4} cents  low {low:4.2f}  {len(b)//1024} KB")
+    print(f"{name(n):5} {'tuned %+d' % tuned if tuned else '':9} {len(x)/rate:5.2f} s  {'faded' if cut else 'whole'}  pitch {cents if cents is not None else '?':>4} cents  low {low:4.2f}  {len(b)//1024} KB")
 rows.sort(key=lambda r: (r['inst'], r['midi']))
 open(idx_path, 'w').write('[\n' + ',\n'.join(json.dumps(r) for r in rows) + '\n]\n')
 mine = [r for r in rows if r['inst'] == iid]
