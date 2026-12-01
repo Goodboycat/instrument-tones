@@ -3,6 +3,14 @@
 Every tone, by source. Made by `tones.py --credits` from `index.json`: do not edit by hand.
 CC0 and Unlicense sources ask for nothing; they are named here anyway. **CC BY sources must be credited by anything that ships their tones**: copy the credit line.
 
+## `freesound.org/UbikPhonik@p11206`
+
+Licence: CC-BY-4.0
+
+Credit: Music Box Samples by UbikPhonik, https://freesound.org/people/UbikPhonik/packs/11206/ (CC BY 4.0); cut to single notes, hum filtered
+
+Instruments: `music-box`
+
 ## `sfzinstruments/GregSullivan.E-Pianos@8c3e581`
 
 Licence: CC-BY-3.0

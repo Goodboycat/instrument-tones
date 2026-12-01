@@ -8,7 +8,7 @@ Single recorded notes of real instruments, ready for a sampler in a browser game
 
 ## Licence
 
-Code: MIT (`LICENSE`). Samples: each line of `index.json` carries its own `licence` and names the source recording. Most are CC0-1.0 (the steel drum: the Unlicense, also public domain). **Five instruments are CC BY and need a credit wherever their tones are shipped**: `rhodes`, `wurlitzer`, `soprano-sax`, `choir-ah`, `choir-oo`; their lines carry `credit`, and `CREDITS.md` (made by `python3 tones.py --credits .`) lists every source with its licence and credit line. Nothing share-alike, non-commercial or unlicensed is in here.
+Code: MIT (`LICENSE`). Samples: each line of `index.json` carries its own `licence` and names the source recording. Most are CC0-1.0 (the steel drum: the Unlicense, also public domain). **Six instruments are CC BY and need a credit wherever their tones are shipped**: `rhodes`, `wurlitzer`, `soprano-sax`, `choir-ah`, `choir-oo`, `music-box`; their lines carry `credit`, and `CREDITS.md` (made by `python3 tones.py --credits .`) lists every source with its licence and credit line. Nothing share-alike, non-commercial or unlicensed is in here.
 
 ## Instruments
 
@@ -102,6 +102,7 @@ No electric guitar, clean or driven: the owner does not want it (2026-12-01). Do
 | `rhodes` | 15 | F1 to C7 | 365 | Rhodes electric piano (Mark I type), medium-hard layer, notes ring 1.6 to 4.5 s. **CC BY 4.0: credit needed** |
 | `wurlitzer` | 17 | A1 to Gs6 | 290 | Wurlitzer EP200 electric piano, f and mp layers mixed as the source has them, retuned by its sfz. **CC BY 3.0: credit needed** |
 | `soprano-sax` | 12 | Gs3 to E6 | 481 | soprano saxophone, loud, no vibrato, looped. **CC BY 4.0: credit needed** |
+| `music-box` | 15 | Gs4 to Gs6 | 391 | crank music box, the two octaves of A flat major only (no D, E, Fs, A, B), each note rings 1.8 to 4 s. CC BY: credit needed |
 | `choir-ah` | 17 | As2 to Fs5 | 754 | mixed choir singing "ah", basses below C4 and sopranos from C4, medium loud, looped (3 to 10 singers a note, so a tone is spread about 30 cents). **CC BY 4.0: credit needed** |
 | `choir-oo` | 17 | As2 to Fs5 | 746 | the same choir singing "oo". **CC BY 4.0: credit needed** |
 
@@ -122,3 +123,5 @@ Added in TN6c (each CC0, LICENSE file read): `sfzinstruments/karoryfer-bigcat.ce
 Added in TN6e (CC BY, LICENSE file of each read; changes made: cut to single notes, mono, 44.1 kHz, peak set, ogg; retuned where its sfz says; loops found here): `sfzinstruments/jlearman.jRhodes3c` (`a61459a`, CC BY 4.0 for handing the samples on), `sfzinstruments/GregSullivan.E-Pianos` (`8c3e581`, CC BY 3.0), `sfzinstruments/MTG.SoloSax` (`b494d25`, CC BY 4.0, from Freesound packs by MTG), `thepok/epic-choir` (`38df98f`, CC BY 4.0, derived from VocalSet; its samples are not in the git tree: release `v1.0`, the S and B zips).
 
 Added in TN6f (CC0, the pack's own `_readme_and_license.txt` read: all 25 sounds Creative Commons 0): Freesound pack 6166 "Celeste Samples" by stamperadam, https://freesound.org/people/stamperadam/packs/6166/ (downloaded 2026-12-01; `src` says `p6166` where other rows have a commit). **The pack's file names are not the sounding notes**: `c2` to `e4` sound two octaves higher (C4 to E6), every `g` is a G sharp (Gs4, Gs5, Gs6) and `g5` is A7 39 cents flat; each file was renamed by its measured strongest partial before cutting, so `cents` is the distance to the sounding note. The top four are 24 to 41 cents off (kept: a celesta's top bars are short and no closer recording exists). Every file carries a 12 Hz rumble (up to the level of the note in `c5`), removed with a 60 Hz high-pass before cutting. The 0.14 s mechanism noise (`mech`) was not cut. A note every 4 semitones means a shift of up to 2 semitones.
+
+Added in TN7b (CC BY 4.0, the pack's own `_readme_and_license.txt` read: all 15 sounds Attribution 4.0): Freesound pack 11206 "Music Box Samples" by UbikPhonik, https://freesound.org/people/UbikPhonik/packs/11206/ (downloaded 2026-12-01). Changes made: 48 kHz to 44.1 kHz, 220 Hz high-pass (five files carry a 120 Hz hum up to a quarter of the note's level), leading silence cut, peak set, ogg. The pack numbers its octaves 1 to 3 from the box's lowest note; the sounding notes are Gs4 to Gs6 (measured, each file named by its strongest partial), cents -19 to 14. `Ds6` shows `low` 0.67: a neighbouring tooth (Gs5) rings along in the recording.
