@@ -91,6 +91,7 @@ def pitch(x, rate, want):
 def load(src):
     raw = f'{tmp}/in.wav'; urllib.request.urlretrieve(f'https://raw.githubusercontent.com/{repo}/{commit}/' + urllib.parse.quote(src), raw)
     x, rate = sf.read(raw, always_2d=True); x = x.mean(axis=1)
+    load.rate = rate   # the file's own rate: sfz loop points count in it
     return resample_poly(x, 44100, rate) if rate != 44100 else x
 
 def free_pitch(x, rate=44100):
@@ -158,7 +159,7 @@ for n in pick:
     src = found[n]
     x, rate = load(src), 44100; n0 = len(x)
     if keys.get(src, (0, 0))[1]: x = retune(x, keys[src][1])
-    grow = len(x) / n0   # the sfz counts loop points in the file's own samples (44.1 kHz sources only)
+    grow = len(x) / n0 * 44100 / load.rate   # the sfz counts loop points in the file's own samples, at the file's own rate
     k0 = int(np.argmax(np.abs(x))); dc = float(x[k0:k0 + 44100].mean() / max(np.abs(x).max(), 1e-9))   # the loudest second: the offset fades with the note
     if abs(dc) > 0.01:   # an amplifier pushed hard leaves the wave off centre while it is loud: 20 Hz high-pass, both ways so nothing moves in time
         from scipy.signal import butter, sosfiltfilt

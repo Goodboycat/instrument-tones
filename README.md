@@ -79,6 +79,13 @@ No electric guitar, clean or driven: the owner does not want it (2026-12-01). Do
 | `banjo` | 12 | Ds2 to B4 | 138 | 6-string guitar banjo; notes ring 0.4 to 1.4 s |
 | `sitar` | 23 | C2 to G5 | 1268 | sitar, single plucked notes with the buzz of the bridge |
 | `steel-drum` | 24 | C4 to B5 | 480 | steel pan, hand-made in Trinidad, every note, medium loud |
+| `solo-cello` | 17 | C2 to C6 | 850 | solo cello, bowed, sustained, medium loud, looped |
+| `solo-cello-pizz` | 13 | C2 to C5 | 306 | solo cello, plucked; notes ring 0.7 to 6 s |
+| `alto-sax` | 11 | Cs3 to G5 | 578 | alto saxophone, loud, condenser microphone, looped |
+| `erhu` | 7 | D4 to Gs5 | 219 | erhu, long bowed notes with vibrato, 2 to 3 s |
+| `bagpipe` | 12 | G4 to G5 | 915 | bagpipe chanter (pipe in G), every note, looped |
+| `bagpipe-drone` | 2 | G2, G3 | 134 | the bagpipe's two drones, looped |
+| `voice-ooh` | 4 | B2 to A4 | 152 | male voice singing "ooh", looped |
 | `sleigh-bells` | 2 | one-shots | 63 | sleigh bells: hit, shake |
 | `gong` | 3 | one-shots | 201 | gong, 3 loudness levels, 8 s |
 | `mark-tree` | 2 | one-shots | 151 | mark tree, rising and falling sweep |
@@ -95,3 +102,5 @@ Sustained tones carry `loop: [start, end]` (samples) and `seam` in `index.json`:
 Sources other than VCSL and VSCO 2 CE (each CC0, licence file or sfz header read): `freepats/spanish-classical-guitar`, `freepats/electric-bass-YR`, `freepats/ukulele1`, `freepats/button-accordion-HN`, `sfzinstruments/Discord-SFZ-GM-Bank` (instrument `026` only). The accordion and ukulele recordings are out of tune as recorded and their sfz files say by how much (`tune`): that correction is baked into these files. The accordion sounds an octave below its file names, as its sfz maps it, and it has two reeds about 25 cents apart: the slow beat in a held note is the instrument. Its loop points come from the source's sfz.
 
 Added later: `sfzinstruments/ganjo` (CC0, LICENSE.md), `sfzinstruments/Discord-SFZ-GM-Bank` instrument `105` (CC0, sfz header and its readme), `sfzinstruments/jlearman.SteelDrum` (the Unlicense, public domain: its rows say `Unlicense`). The banjo was recorded 11 to 54 cents sharp and the sitar 10 to 27 cents sharp on most notes, with no correction in their sfz files: each tone more than 10 cents off was moved to its note by resampling, and its row carries `tuned` (cents moved). The steel pan keeps its own tuning (up to 24 cents off, see `cents`).
+
+Added in TN6c (each CC0, LICENSE file read): `sfzinstruments/karoryfer-bigcat.cello` (`6fd75fb`), `sfzinstruments/karoryfer.weresax` (`a4d756b`), `sfzinstruments/aliexpress-erhu` (`6615047`), `freepats/bagpipe` (`496f2f6`), `NeoSoundFonts/SimonePiervergili-VoiceOohs` (`19f6734`). The cello's file names are an octave below the sound and the erhu's an octave above it (`low` 2.0 and 0.5 down the column): the names here are the sounding pitch. The bagpipe is 30 to 50 cents flat as recorded and its sfz says so (`tune`): baked in. Bagpipe and voice loops are the source's own; the voice files are 48 kHz and their loop points were scaled to 44.1 kHz. The voice has 4 recorded notes, a fourth to a fifth apart: a note between them is a tone moved up to 3.5 semitones. Only the erhu's D4 is long enough to loop; the other six play once, 2 to 3 s.
