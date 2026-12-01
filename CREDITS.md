@@ -71,6 +71,12 @@ Licence: CC0-1.0
 
 Instruments: `ukulele`, `ukulele-strokes`
 
+## `freesound.org/stamperadam@p6166`
+
+Licence: CC0-1.0
+
+Instruments: `celesta`, `celesta-soft`
+
 ## `sfzinstruments/Discord-SFZ-GM-Bank@7a9c478`
 
 Licence: CC0-1.0
