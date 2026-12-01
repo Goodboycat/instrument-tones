@@ -3,7 +3,7 @@
 Single recorded notes of real instruments, ready for a sampler in a browser game.
 
 - `<instrument>/<note>.ogg`: mono, 44.1 kHz, about one note every 3 semitones over the instrument's range (shift the nearest one by at most 1.5 semitones), leading silence cut, at most 6 s with a fade, peak -3 dB. `Cs4` means C sharp 4.
-- `index.json`: one tone per line (`grep '"inst": "grand-piano"' index.json`). Fields: `id`, `inst`, `note`, `midi`, `file`, `sec`, `cents` (pitch measured against the note name), `faded`, `bytes`, `sha`, `src` (repo, commit and path of the recording), `licence`.
+- `index.json`: one tone per line (`grep '"inst": "grand-piano"' index.json`). Fields: `id`, `inst`, `note`, `midi`, `file`, `sec`, `cents` (pitch measured against the note name), `faded`, `bytes`, `sha`, `src` (repo, commit and path of the recording), `licence`. One-shots also carry `level`: the peak of the source file in dB (every cut is set to -3 dB, so `level` is what keeps a soft hit softer than a loud one: play a layer at its `level` minus the loudest layer's).
 - `tones.py`: the cutter. Its top comment is the manual.
 
 ## Licence
@@ -90,6 +90,13 @@ No electric guitar, clean or driven: the owner does not want it (2026-12-01). Do
 | `gong` | 3 | one-shots | 201 | gong, 3 loudness levels, 8 s |
 | `mark-tree` | 2 | one-shots | 151 | mark tree, rising and falling sweep |
 | `vibraslap` | 2 | one-shots | 74 | vibraslap x2 |
+| `kit-kick` | 3 | one-shots | 43 | drum kit (jazz house kit, sticks, mid mics): kick, 3 loudness layers |
+| `kit-snare` | 5 | one-shots | 75 | kit snare: centre hit x3 layers, rimshot, cross-stick |
+| `kit-hat` | 7 | one-shots | 141 | kit hi-hat: closed x3 layers, half open, open x2, pedal |
+| `kit-tom-high` | 3 | one-shots | 54 | kit high tom, centre hit, 3 layers |
+| `kit-tom-low` | 3 | one-shots | 81 | kit low tom, centre hit, 3 layers |
+| `kit-ride` | 4 | one-shots | 138 | kit ride: bow x2 layers, bell x2 |
+| `kit-crash` | 3 | one-shots | 122 | kit crash, 3 layers |
 
 Keys, mallets, harp and kalimba are from the Versilian Community Sample Library (`sgossner/VCSL`, CC0), commit `c1ea7bc`; strings, brass and orchestral woodwinds from VSCO 2 Community Edition (`sgossner/VSCO-2-CE`, CC0), commit `4403009`, sustained notes cut to 4 s with a fade. Note names are the sounding pitch (the source names some instruments an octave low; corrected here and checked by the lowest strong partial).
 

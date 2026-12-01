@@ -14,6 +14,8 @@ note, the source names notes an octave low: run again with --octave 1 (VCSL does
 harpsichord and mallets). A weak fundamental (bass piano, bells) also gives 2 or more: look at the whole column.
 Drums and other unpitched hits: --kind oneshot, and the regex has a group named `hit` instead of `note`
 (snare-v5, crash-ff); every matched file is kept as <id>/<hit>.ogg, `midi` is its order, no pitch check.
+Each cut is set to peak -3 dB, so a one-shot's row also carries `level`: the peak of the source file in dB. Layers of one drum
+recorded in one session keep their loudness relation through it (play a hit at `level` minus the loudest layer's `level`).
 Pitched files whose names carry no note (VCSL `Timpani 2`: Timpani3B_hit_v3): --name-by-pitch, regex group `hit`;
 every matched file is fetched, its pitch measured (the lowest strong partial with a fifth above it: a kettledrum's loudest partial is often that fifth) and it is named by the
 nearest note; `cents` is then the distance to that note, not a check of a name. Prints the table hit -> Hz -> note.
@@ -158,6 +160,7 @@ rows = [r for r in rows if r['inst'] != iid]
 for n in pick:
     src = found[n]
     x, rate = load(src), 44100; n0 = len(x)
+    level = round(float(20 * np.log10(max(np.abs(x).max(), 1e-9))), 1)   # the source's own peak: every cut is set to -3 dB, so this keeps how loud the hit was
     if keys.get(src, (0, 0))[1]: x = retune(x, keys[src][1])
     grow = len(x) / n0 * 44100 / load.rate   # the sfz counts loop points in the file's own samples, at the file's own rate
     k0 = int(np.argmax(np.abs(x))); dc = float(x[k0:k0 + 44100].mean() / max(np.abs(x).max(), 1e-9))   # the loudest second: the offset fades with the note
@@ -197,6 +200,7 @@ for n in pick:
                  'cents': cents, 'low': low, 'faded': cut, 'bytes': len(b), 'sha': hashlib.sha1(b).hexdigest()[:10],
                  'src': f'{repo}@{commit[:7]}:{src}', 'licence': opt('--licence', 'CC0-1.0')})
     if tuned: rows[-1]['tuned'] = tuned
+    if KIND == 'oneshot': rows[-1]['level'] = level
     if lp and lp[0] > 1024 and lp[1] < len(x):   # seam: the 1024 samples before each point, as the jump joins them
         a, b2 = x[lp[0] - 1024:lp[0]], x[lp[1] - 1024:lp[1]]
         rows[-1]['loop'], rows[-1]['seam'] = lp, round(float(np.sqrt(((a - b2) ** 2).sum() / max((a ** 2).sum(), 1e-12))), 3)
