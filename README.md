@@ -12,6 +12,8 @@ Code: MIT (`LICENSE`). Samples: CC0-1.0, as released by their makers (the steel 
 
 ## Instruments
 
+No electric guitar, clean or driven: the owner does not want it (2026-12-01). Do not add one.
+
 | id | Tones | Range | KB | What |
 |---|---|---|---|---|
 | `alto-recorder` | 9 | F4 to E6 | 395 | baroque alto recorder, sustained |
@@ -74,8 +76,6 @@ Code: MIT (`LICENSE`). Samples: CC0-1.0, as released by their makers (the steel 
 | `ukulele` | 13 | C4 to C6 | 314 | tenor ukulele |
 | `ukulele-strokes` | 2 | one-shots | 12 | ukulele body tap and muted strum (chuck) |
 | `accordion` | 17 | B2 to G5 | 503 | button accordion (Hohner), two reeds tuned 25 cents apart, looped |
-| `electric-guitar` | 15 | C2 to Cs6 | 551 | Fender electric guitar, bridge pickup, clean amp, loud pick |
-| `electric-guitar-driven` | 15 | C2 to Cs6 | 739 | the same guitar through a distorted amp |
 | `banjo` | 12 | Ds2 to B4 | 138 | 6-string guitar banjo; notes ring 0.4 to 1.4 s |
 | `sitar` | 23 | C2 to G5 | 1268 | sitar, single plucked notes with the buzz of the bridge |
 | `steel-drum` | 24 | C4 to B5 | 480 | steel pan, hand-made in Trinidad, every note, medium loud |
@@ -94,4 +94,4 @@ Sustained tones carry `loop: [start, end]` (samples) and `seam` in `index.json`:
 
 Sources other than VCSL and VSCO 2 CE (each CC0, licence file or sfz header read): `freepats/spanish-classical-guitar`, `freepats/electric-bass-YR`, `freepats/ukulele1`, `freepats/button-accordion-HN`, `sfzinstruments/Discord-SFZ-GM-Bank` (instrument `026` only). The accordion and ukulele recordings are out of tune as recorded and their sfz files say by how much (`tune`): that correction is baked into these files. The accordion sounds an octave below its file names, as its sfz maps it, and it has two reeds about 25 cents apart: the slow beat in a held note is the instrument. Its loop points come from the source's sfz.
 
-Added later: `freepats/electric-guitar-FSBS-clean` and `-dist1` (CC0, LICENSE.txt), `sfzinstruments/ganjo` (CC0, LICENSE.md), `sfzinstruments/Discord-SFZ-GM-Bank` instrument `105` (CC0, sfz header and its readme), `sfzinstruments/jlearman.SteelDrum` (the Unlicense, public domain: its rows say `Unlicense`). The banjo was recorded 11 to 54 cents sharp and the sitar 10 to 27 cents sharp on most notes, with no correction in their sfz files: each tone more than 10 cents off was moved to its note by resampling, and its row carries `tuned` (cents moved). The steel pan keeps its own tuning (up to 24 cents off, see `cents`). The driven guitar's recordings sat off centre while loud (up to 8 percent of peak); a 20 Hz high-pass removed that.
+Added later: `sfzinstruments/ganjo` (CC0, LICENSE.md), `sfzinstruments/Discord-SFZ-GM-Bank` instrument `105` (CC0, sfz header and its readme), `sfzinstruments/jlearman.SteelDrum` (the Unlicense, public domain: its rows say `Unlicense`). The banjo was recorded 11 to 54 cents sharp and the sitar 10 to 27 cents sharp on most notes, with no correction in their sfz files: each tone more than 10 cents off was moved to its note by resampling, and its row carries `tuned` (cents moved). The steel pan keeps its own tuning (up to 24 cents off, see `cents`).

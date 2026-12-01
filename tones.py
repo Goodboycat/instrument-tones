@@ -26,7 +26,7 @@ An instrument that was itself off the note when recorded, with no `tune` in its 
 `cents` is read after the move. Not for bells and tines, which keep their own tuning (--step 1 and the measured cents instead).
 
 A source released another way (the Unlicense): --licence Unlicense writes that in each row instead of CC0-1.0.
-A tone whose loudest second sits off centre (a driven amp) is high-passed at 20 Hz; the line `dc ... removed` says when.
+A tone whose loudest second sits off centre (an amplifier pushed hard) is high-passed at 20 Hz; the line `dc ... removed` says when.
 
 Loop points for sustained tones:  python3 tools/lib/tones.py --loop <out dir> <id,id,...>
 Per tone at least 3 s long: tries 8 starts between 1.0 and 2.0 s, for each the end 0.8 to 1.6 s later whose next
@@ -160,7 +160,7 @@ for n in pick:
     if keys.get(src, (0, 0))[1]: x = retune(x, keys[src][1])
     grow = len(x) / n0   # the sfz counts loop points in the file's own samples (44.1 kHz sources only)
     k0 = int(np.argmax(np.abs(x))); dc = float(x[k0:k0 + 44100].mean() / max(np.abs(x).max(), 1e-9))   # the loudest second: the offset fades with the note
-    if abs(dc) > 0.01:   # a driven amp leaves the wave off centre while it is loud: 20 Hz high-pass, both ways so nothing moves in time
+    if abs(dc) > 0.01:   # an amplifier pushed hard leaves the wave off centre while it is loud: 20 Hz high-pass, both ways so nothing moves in time
         from scipy.signal import butter, sosfiltfilt
         x = sosfiltfilt(butter(2, 20, 'hp', fs=rate, output='sos'), x); print(f"      dc {dc:+.3f} of peak removed")
     env = np.abs(x); start = int(np.argmax(env > env.max() * 0.02)); x = x[max(0, start - 64):]
