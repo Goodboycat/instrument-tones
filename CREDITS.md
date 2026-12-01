@@ -43,6 +43,14 @@ Credit: Choir samples derived from VocalSet (Wilkins, Seetharaman, Wahl, Pardo 2
 
 Instruments: `choir-ah`, `choir-oo`
 
+## `uiowa-ems/MIS@2012`
+
+Licence: Iowa-MIS
+
+Credit: University of Iowa Musical Instrument Samples, Lawrence Fritts, Electronic Music Studios, University of Iowa, https://theremin.music.uiowa.edu/MIS.html ("may be downloaded and used for any projects, without restrictions"); cut, retuned and looped
+
+Instruments: `solo-viola`, `solo-viola-pizz`, `soprano-sax-vib`
+
 ## `NeoSoundFonts/SimonePiervergili-VoiceOohs@19f6734`
 
 Licence: CC0-1.0
