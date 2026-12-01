@@ -8,7 +8,7 @@ Single recorded notes of real instruments, ready for a sampler in a browser game
 
 ## Licence
 
-Code: MIT (`LICENSE`). Samples: CC0-1.0, as released by their makers (the steel drum: the Unlicense, also public domain; the `licence` field of each line says which); each line of `index.json` names the source recording. Only recordings their owner released as CC0 or public domain are in here.
+Code: MIT (`LICENSE`). Samples: each line of `index.json` carries its own `licence` and names the source recording. Most are CC0-1.0 (the steel drum: the Unlicense, also public domain). **Five instruments are CC BY and need a credit wherever their tones are shipped**: `rhodes`, `wurlitzer`, `soprano-sax`, `choir-ah`, `choir-oo`; their lines carry `credit`, and `CREDITS.md` (made by `python3 tones.py --credits .`) lists every source with its licence and credit line. Nothing share-alike, non-commercial or unlicensed is in here.
 
 ## Instruments
 
@@ -97,6 +97,11 @@ No electric guitar, clean or driven: the owner does not want it (2026-12-01). Do
 | `kit-tom-low` | 3 | one-shots | 81 | kit low tom, centre hit, 3 layers |
 | `kit-ride` | 4 | one-shots | 138 | kit ride: bow x2 layers, bell x2 |
 | `kit-crash` | 3 | one-shots | 122 | kit crash, 3 layers |
+| `rhodes` | 15 | F1 to C7 | 365 | Rhodes electric piano (Mark I type), medium-hard layer, notes ring 1.6 to 4.5 s. **CC BY 4.0: credit needed** |
+| `wurlitzer` | 17 | A1 to Gs6 | 290 | Wurlitzer EP200 electric piano, f and mp layers mixed as the source has them, retuned by its sfz. **CC BY 3.0: credit needed** |
+| `soprano-sax` | 12 | Gs3 to E6 | 481 | soprano saxophone, loud, no vibrato, looped. **CC BY 4.0: credit needed** |
+| `choir-ah` | 17 | As2 to Fs5 | 754 | mixed choir singing "ah", basses below C4 and sopranos from C4, medium loud, looped (3 to 10 singers a note, so a tone is spread about 30 cents). **CC BY 4.0: credit needed** |
+| `choir-oo` | 17 | As2 to Fs5 | 746 | the same choir singing "oo". **CC BY 4.0: credit needed** |
 
 Keys, mallets, harp and kalimba are from the Versilian Community Sample Library (`sgossner/VCSL`, CC0), commit `c1ea7bc`; strings, brass and orchestral woodwinds from VSCO 2 Community Edition (`sgossner/VSCO-2-CE`, CC0), commit `4403009`, sustained notes cut to 4 s with a fade. Note names are the sounding pitch (the source names some instruments an octave low; corrected here and checked by the lowest strong partial).
 
@@ -111,3 +116,5 @@ Sources other than VCSL and VSCO 2 CE (each CC0, licence file or sfz header read
 Added later: `sfzinstruments/ganjo` (CC0, LICENSE.md), `sfzinstruments/Discord-SFZ-GM-Bank` instrument `105` (CC0, sfz header and its readme), `sfzinstruments/jlearman.SteelDrum` (the Unlicense, public domain: its rows say `Unlicense`). The banjo was recorded 11 to 54 cents sharp and the sitar 10 to 27 cents sharp on most notes, with no correction in their sfz files: each tone more than 10 cents off was moved to its note by resampling, and its row carries `tuned` (cents moved). The steel pan keeps its own tuning (up to 24 cents off, see `cents`).
 
 Added in TN6c (each CC0, LICENSE file read): `sfzinstruments/karoryfer-bigcat.cello` (`6fd75fb`), `sfzinstruments/karoryfer.weresax` (`a4d756b`), `sfzinstruments/aliexpress-erhu` (`6615047`), `freepats/bagpipe` (`496f2f6`), `NeoSoundFonts/SimonePiervergili-VoiceOohs` (`19f6734`). The cello's file names are an octave below the sound and the erhu's an octave above it (`low` 2.0 and 0.5 down the column): the names here are the sounding pitch. The bagpipe is 30 to 50 cents flat as recorded and its sfz says so (`tune`): baked in. Bagpipe and voice loops are the source's own; the voice files are 48 kHz and their loop points were scaled to 44.1 kHz. The voice has 4 recorded notes, a fourth to a fifth apart: a note between them is a tone moved up to 3.5 semitones. Only the erhu's D4 is long enough to loop; the other six play once, 2 to 3 s.
+
+Added in TN6e (CC BY, LICENSE file of each read; changes made: cut to single notes, mono, 44.1 kHz, peak set, ogg; retuned where its sfz says; loops found here): `sfzinstruments/jlearman.jRhodes3c` (`a61459a`, CC BY 4.0 for handing the samples on), `sfzinstruments/GregSullivan.E-Pianos` (`8c3e581`, CC BY 3.0), `sfzinstruments/MTG.SoloSax` (`b494d25`, CC BY 4.0, from Freesound packs by MTG), `thepok/epic-choir` (`38df98f`, CC BY 4.0, derived from VocalSet; its samples are not in the git tree: release `v1.0`, the S and B zips).

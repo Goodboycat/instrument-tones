@@ -28,6 +28,11 @@ An instrument that was itself off the note when recorded, with no `tune` in its 
 `cents` is read after the move. Not for bells and tines, which keep their own tuning (--step 1 and the measured cents instead).
 
 A source released another way (the Unlicense): --licence Unlicense writes that in each row instead of CC0-1.0.
+A source that asks for credit (CC BY): --licence CC-BY-4.0 --credit '<the line its owner asks for>' writes `credit` in each row;
+`python3 tones.py --credits <out dir>` then writes CREDITS.md (one block per source, licence, credit line, instruments) from the index.
+An sfz that names samples through `default_path` or `$EXT`: --sample-dir '<folder of the samples in the repo>' and --ext flac.
+Samples that are not in the git tree (a release zip): unpack them, --local <folder>; <tree.json> is then ignored and
+the folder is walked instead (`src` still names repo and commit: say in the README which release the files came from).
 A tone whose loudest second sits off centre (an amplifier pushed hard) is high-passed at 20 Hz; the line `dc ... removed` says when.
 
 Loop points for sustained tones:  python3 tools/lib/tones.py --loop <out dir> <id,id,...>
@@ -53,6 +58,18 @@ def find_loop(x, rate, w=1024, long=False):
         if best is None or seam < best[2]: best = (s, lo + k, seam)
     return best
 
+if '--credits' in sys.argv:
+    out = sys.argv[sys.argv.index('--credits') + 1]; rows = json.load(open(f'{out}/index.json')); by = {}
+    for r in rows: by.setdefault((r['src'].split(':')[0], r['licence'], r.get('credit', '')), set()).add(r['inst'])
+    L = ['# Credits', '', 'Every tone, by source. Made by `tones.py --credits` from `index.json`: do not edit by hand.',
+         'CC0 and Unlicense sources ask for nothing; they are named here anyway. **CC BY sources must be credited by anything that ships their tones**: copy the credit line.', '']
+    for (src, lic, credit), insts in sorted(by.items(), key=lambda kv: (kv[0][1] in ('CC0-1.0', 'Unlicense'), kv[0][0])):
+        L += [f'## `{src}`', '', f'Licence: {lic}', '']
+        if credit: L += [f'Credit: {credit}', '']
+        L += ['Instruments: ' + ', '.join(f'`{i}`' for i in sorted(insts)), '']
+    open(f'{out}/CREDITS.md', 'w').write('\n'.join(L)); print(len(by), 'sources')
+    sys.exit()
+
 if '--loop' in sys.argv:
     out, ids = [a for a in sys.argv[2:] if not a.startswith('--')][0], [a for a in sys.argv[2:] if not a.startswith('--')][1].split(',')
     rows = json.load(open(f'{out}/index.json'))
@@ -65,8 +82,10 @@ if '--loop' in sys.argv:
     open(f'{out}/index.json', 'w').write('[\n' + ',\n'.join(json.dumps(r) for r in rows) + '\n]\n')
     sys.exit()
 
-args = [a for a in sys.argv[1:] if not a.startswith('--')]
 opt = lambda k, d: (sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d)
+VALUED = ('--max', '--step', '--kind', '--octave', '--fix-tune', '--sfz', '--licence', '--credit', '--sample-dir', '--ext', '--local')
+args = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith('--') and sys.argv[i - 1] not in VALUED]
+LOCAL = opt('--local', None)
 tree, repo, commit, iid, out, rx = args[:6]
 MAX, STEP, KIND = float(opt('--max', 6)), int(opt('--step', 3)), opt('--kind', 'pitched')
 FIX = float(opt('--fix-tune', 0)); OCT = 12 * int(opt('--octave', 0)); NAMEBY = '--name-by-pitch' in sys.argv
@@ -91,7 +110,9 @@ def pitch(x, rate, want):
     return rate / k
 
 def load(src):
-    raw = f'{tmp}/in.wav'; urllib.request.urlretrieve(f'https://raw.githubusercontent.com/{repo}/{commit}/' + urllib.parse.quote(src), raw)
+    raw = f'{tmp}/in.wav'
+    if LOCAL: raw = os.path.join(LOCAL, src)
+    else: urllib.request.urlretrieve(f'https://raw.githubusercontent.com/{repo}/{commit}/' + urllib.parse.quote(src), raw)
     x, rate = sf.read(raw, always_2d=True); x = x.mean(axis=1)
     load.rate = rate   # the file's own rate: sfz loop points count in it
     return resample_poly(x, 44100, rate) if rate != 44100 else x
@@ -120,14 +141,15 @@ if SFZ:
         km = re.search(r'pitch_keycenter=(\d+|[A-Ga-g][#b]?-?\d)', reg) or re.search(r'(?<![a-z])key=(\d+|[A-Ga-g][#b]?-?\d)', reg)
         tm = re.search(r'(?<![a-z_])tune=(-?\d+)', reg)
         lm = re.search(r'loop_start=(\d+)\s+loop_end=(\d+)', reg)
-        if sm and km: keys[os.path.normpath(os.path.join(os.path.dirname(SFZ), sm.group(1).replace('\\', '/')))] = (int(km.group(1)) if km.group(1).isdigit() else midi(km.group(1)), int(tm.group(1)) if tm else 0, [int(lm.group(1)), int(lm.group(2))] if lm else None)
+        if sm and km: keys[os.path.normpath(os.path.join(opt('--sample-dir', os.path.dirname(SFZ)), sm.group(1).replace('\\', '/').replace('$EXT', opt('--ext', 'flac'))))] = (int(km.group(1)) if km.group(1).isdigit() else midi(km.group(1)), int(tm.group(1)) if tm else 0, [int(lm.group(1)), int(lm.group(2))] if lm else None)
 
 def retune(x, cents):
     """The sfz plays this file `cents` away from its recorded pitch: do the same once, here."""
     from fractions import Fraction
     fr = Fraction(2 ** (-cents / 1200)).limit_denominator(2000)
     return resample_poly(x, fr.numerator, fr.denominator)
-for t in json.load(open(tree))['tree']:
+TREE = [{'type': 'blob', 'path': os.path.relpath(os.path.join(d, f), LOCAL)} for d, _, fs in os.walk(LOCAL) for f in sorted(fs)] if LOCAL else json.load(open(tree))['tree']
+for t in TREE:
     m = re.search(rx, t['path'])
     if t['type'] == 'blob' and m and (KIND == 'oneshot' or NAMEBY): hits[m.group('hit')] = t['path']
     elif t['type'] == 'blob' and m and SFZ:
@@ -199,6 +221,7 @@ for n in pick:
     rows.append({'id': f'{iid}/{name(n)}', 'inst': iid, 'note': name(n), 'midi': n, 'file': file, 'sec': round(len(x) / rate, 2),
                  'cents': cents, 'low': low, 'faded': cut, 'bytes': len(b), 'sha': hashlib.sha1(b).hexdigest()[:10],
                  'src': f'{repo}@{commit[:7]}:{src}', 'licence': opt('--licence', 'CC0-1.0')})
+    if opt('--credit', None): rows[-1]['credit'] = opt('--credit', None)
     if tuned: rows[-1]['tuned'] = tuned
     if KIND == 'oneshot': rows[-1]['level'] = level
     if lp and lp[0] > 1024 and lp[1] < len(x):   # seam: the 1024 samples before each point, as the jump joins them
